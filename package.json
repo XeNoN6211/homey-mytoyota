@@ -1,0 +1,10 @@
+{
+  "name": "nl.xenon62.toyota",
+  "version": "1.0.0",
+  "description": "MyToyota for Homey",
+  "main": "app.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node test/parse.test.js && node test/api.test.js" },
+  "license": "MIT"
+}

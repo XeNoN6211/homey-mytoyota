@@ -1,0 +1,330 @@
+{
+  "id": "nl.xenon62.toyota",
+  "version": "1.0.0",
+  "compatibility": ">=12.0.0",
+  "sdk": 3,
+  "platforms": ["local"],
+  "name": {
+    "en": "MyToyota",
+    "nl": "MyToyota"
+  },
+  "description": {
+    "en": "Your Toyota in Homey: fuel, range, mileage, location and lock status",
+    "nl": "Je Toyota in Homey: brandstof, actieradius, kilometerstand, locatie en slotstatus"
+  },
+  "category": ["tools"],
+  "tags": {
+    "en": ["toyota", "mytoyota", "car", "yaris", "fuel", "location"],
+    "nl": ["toyota", "mytoyota", "auto", "yaris", "brandstof", "locatie"]
+  },
+  "permissions": ["homey:manager:geolocation"],
+  "brandColor": "#EB0A1E",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Paul Persoon-van Klooster",
+    "email": "paul@paulendiana.nl"
+  },
+  "support": "mailto:paul@paulendiana.nl",
+  "source": "https://github.com/XeNoN6211/homey-mytoyota",
+  "bugs": {
+    "url": "https://github.com/XeNoN6211/homey-mytoyota/issues"
+  },
+  "capabilities": {
+    "toyota_fuel_level": {
+      "type": "number",
+      "title": { "en": "Fuel level", "nl": "Brandstof" },
+      "units": { "en": "%" },
+      "decimals": 0,
+      "min": 0,
+      "max": 100,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/fuel.svg"
+    },
+    "toyota_range": {
+      "type": "number",
+      "title": { "en": "Range", "nl": "Actieradius" },
+      "units": { "en": "km" },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/range.svg"
+    },
+    "toyota_odometer": {
+      "type": "number",
+      "title": { "en": "Mileage", "nl": "Kilometerstand" },
+      "units": { "en": "km" },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/odometer.svg"
+    },
+    "toyota_locked": {
+      "type": "boolean",
+      "title": { "en": "Locked", "nl": "Op slot" },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "insightsTitleTrue": { "en": "Locked", "nl": "Op slot" },
+      "insightsTitleFalse": { "en": "Unlocked", "nl": "Niet op slot" },
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/lock.svg"
+    },
+    "toyota_window_open": {
+      "type": "boolean",
+      "title": { "en": "Window open", "nl": "Raam open" },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/window.svg"
+    },
+    "toyota_at_home": {
+      "type": "boolean",
+      "title": { "en": "At home", "nl": "Thuis" },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "insightsTitleTrue": { "en": "At home", "nl": "Thuis" },
+      "insightsTitleFalse": { "en": "Away", "nl": "Weg" },
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/home.svg"
+    },
+    "toyota_location": {
+      "type": "string",
+      "title": { "en": "Location", "nl": "Locatie" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/location.svg"
+    },
+    "toyota_warnings": {
+      "type": "number",
+      "title": { "en": "Warnings", "nl": "Waarschuwingen" },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/warning.svg"
+    },
+    "toyota_last_update": {
+      "type": "string",
+      "title": { "en": "Last update", "nl": "Laatste update" },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/clock.svg"
+    }
+  },
+  "drivers": [
+    {
+      "id": "car",
+      "name": { "en": "Toyota", "nl": "Toyota" },
+      "class": "car",
+      "connectivity": ["cloud"],
+      "platforms": ["local"],
+      "capabilities": [
+        "toyota_fuel_level",
+        "toyota_range",
+        "toyota_odometer",
+        "toyota_locked",
+        "alarm_contact",
+        "toyota_window_open",
+        "toyota_at_home",
+        "toyota_location",
+        "toyota_warnings",
+        "toyota_last_update"
+      ],
+      "capabilitiesOptions": {
+        "alarm_contact": {
+          "title": { "en": "Door open", "nl": "Portier open" },
+          "insightsTitleTrue": { "en": "Door opened", "nl": "Portier open" },
+          "insightsTitleFalse": { "en": "Doors closed", "nl": "Portieren dicht" }
+        }
+      },
+      "images": {
+        "small": "/drivers/car/assets/images/small.png",
+        "large": "/drivers/car/assets/images/large.png",
+        "xlarge": "/drivers/car/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "login_credentials",
+          "template": "login_credentials",
+          "options": {
+            "title": { "en": "Log in with your MyToyota account", "nl": "Log in met je MyToyota-account" },
+            "usernameLabel": { "en": "E-mail address", "nl": "E-mailadres" },
+            "usernamePlaceholder": { "en": "you@example.com", "nl": "jij@voorbeeld.nl" },
+            "passwordLabel": { "en": "Password", "nl": "Wachtwoord" },
+            "passwordPlaceholder": { "en": "Password", "nl": "Wachtwoord" }
+          }
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": { "next": "add_devices" }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "repair": [
+        {
+          "id": "login_credentials",
+          "template": "login_credentials",
+          "options": {
+            "title": { "en": "Log in again with your MyToyota account", "nl": "Log opnieuw in met je MyToyota-account" },
+            "usernameLabel": { "en": "E-mail address", "nl": "E-mailadres" },
+            "passwordLabel": { "en": "Password", "nl": "Wachtwoord" }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "id": "poll_interval",
+          "type": "number",
+          "label": { "en": "Update interval", "nl": "Update-interval" },
+          "hint": {
+            "en": "How often Homey fetches data from Toyota. Toyota itself only receives new data from the car after a trip.",
+            "nl": "Hoe vaak Homey gegevens bij Toyota ophaalt. Toyota krijgt zelf pas nieuwe gegevens van de auto na een rit."
+          },
+          "value": 15,
+          "min": 5,
+          "max": 240,
+          "units": { "en": "min" }
+        },
+        {
+          "id": "home_radius",
+          "type": "number",
+          "label": { "en": "Home radius", "nl": "Straal rond thuis" },
+          "hint": {
+            "en": "The car counts as 'at home' within this distance of your Homey's location.",
+            "nl": "De auto telt als 'thuis' binnen deze afstand van de locatie van je Homey."
+          },
+          "value": 250,
+          "min": 50,
+          "max": 5000,
+          "units": { "en": "m" }
+        },
+        {
+          "id": "vin",
+          "type": "label",
+          "label": { "en": "VIN", "nl": "Chassisnummer (VIN)" },
+          "value": ""
+        },
+        {
+          "id": "model",
+          "type": "label",
+          "label": { "en": "Model", "nl": "Model" },
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "flow": {
+    "triggers": [
+      {
+        "id": "fuel_level_changed",
+        "title": { "en": "Fuel level changed", "nl": "Brandstofniveau is veranderd" },
+        "tokens": [
+          { "name": "fuel_level", "type": "number", "title": { "en": "Fuel level (%)", "nl": "Brandstof (%)" }, "example": 45 }
+        ],
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "range_changed",
+        "title": { "en": "Range changed", "nl": "Actieradius is veranderd" },
+        "tokens": [
+          { "name": "range", "type": "number", "title": { "en": "Range (km)", "nl": "Actieradius (km)" }, "example": 420 }
+        ],
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "odometer_changed",
+        "title": { "en": "Mileage changed", "nl": "Kilometerstand is veranderd" },
+        "tokens": [
+          { "name": "odometer", "type": "number", "title": { "en": "Mileage (km)", "nl": "Kilometerstand (km)" }, "example": 23456 },
+          { "name": "distance", "type": "number", "title": { "en": "Driven since last update (km)", "nl": "Gereden sinds vorige update (km)" }, "example": 12 }
+        ],
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "car_locked",
+        "title": { "en": "Car was locked", "nl": "Auto is op slot gegaan" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "car_unlocked",
+        "title": { "en": "Car was unlocked", "nl": "Auto is van het slot gegaan" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "arrived_home",
+        "title": { "en": "Car arrived home", "nl": "Auto is thuisgekomen" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "left_home",
+        "title": { "en": "Car left home", "nl": "Auto is van huis vertrokken" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "warning_appeared",
+        "title": { "en": "A warning appeared", "nl": "Er is een waarschuwing verschenen" },
+        "tokens": [
+          { "name": "warnings", "type": "number", "title": { "en": "Number of warnings", "nl": "Aantal waarschuwingen" }, "example": 1 }
+        ],
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "is_locked",
+        "title": { "en": "Car !{{is|is not}} locked", "nl": "Auto !{{is|is niet}} op slot" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "is_at_home",
+        "title": { "en": "Car !{{is|is not}} at home", "nl": "Auto !{{is|is niet}} thuis" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      },
+      {
+        "id": "fuel_below",
+        "title": { "en": "Fuel level !{{is|is not}} below…", "nl": "Brandstof !{{is|is niet}} lager dan…" },
+        "titleFormatted": { "en": "Fuel level !{{is|is not}} below [[percent]] %", "nl": "Brandstof !{{is|is niet}} lager dan [[percent]] %" },
+        "args": [
+          { "type": "device", "name": "device", "filter": "driver_id=car" },
+          { "type": "number", "name": "percent", "min": 0, "max": 100, "step": 1, "placeholder": { "en": "20", "nl": "20" } }
+        ]
+      },
+      {
+        "id": "range_below",
+        "title": { "en": "Range !{{is|is not}} below…", "nl": "Actieradius !{{is|is niet}} lager dan…" },
+        "titleFormatted": { "en": "Range !{{is|is not}} below [[km]] km", "nl": "Actieradius !{{is|is niet}} lager dan [[km]] km" },
+        "args": [
+          { "type": "device", "name": "device", "filter": "driver_id=car" },
+          { "type": "number", "name": "km", "min": 0, "max": 2000, "step": 1, "placeholder": { "en": "100", "nl": "100" } }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "refresh",
+        "title": { "en": "Fetch latest data", "nl": "Nieuwste gegevens ophalen" },
+        "args": [{ "type": "device", "name": "device", "filter": "driver_id=car" }]
+      }
+    ]
+  }
+}

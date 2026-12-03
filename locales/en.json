@@ -1,0 +1,9 @@
+{
+  "pair": {
+    "no_vehicles": "No cars were found in this MyToyota account.",
+    "vehicle_not_in_account": "This car is not in this MyToyota account."
+  },
+  "device": {
+    "login_failed": "Logging in to MyToyota failed. Choose 'Repair' to log in again."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "pair": {
+    "no_vehicles": "Er zijn geen auto's gevonden in dit MyToyota-account.",
+    "vehicle_not_in_account": "Deze auto staat niet in dit MyToyota-account."
+  },
+  "device": {
+    "login_failed": "Inloggen bij MyToyota mislukt. Kies 'Repareren' om opnieuw in te loggen."
+  }
+}
