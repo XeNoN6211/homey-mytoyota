@@ -3,11 +3,12 @@
 const Homey = require('homey');
 const { ToyotaApi } = require('../../lib/ToyotaApi');
 const {
-  parseTelemetry, parseLocation, parseStatus, distanceMeters,
+  parseTelemetry, parseLocation, parseStatus, parseElectric, vehicleInfo, distanceMeters,
 } = require('../../lib/parse');
 
 const AUTH_CODES = ['invalid_credentials', 'invalid_user', 'mfa'];
 const MAX_FAILURES_BEFORE_UNAVAILABLE = 3;
+const EV_CAPABILITIES = ['measure_battery', 'ev_charging_state', 'toyota_ev_range', 'toyota_charge_time'];
 
 class ToyotaDevice extends Homey.Device {
 
@@ -17,8 +18,11 @@ class ToyotaDevice extends Homey.Device {
     this.polling = false;
     this._createApi();
     this._schedulePolling();
-    // First poll shortly after start, so Homey has finished booting.
-    this.homey.setTimeout(() => this.poll(), 5000);
+    // Wait a moment so Homey has finished booting, then set up and fetch.
+    this.homey.setTimeout(async () => {
+      await this._ensureVehicleInfo();
+      await this.poll();
+    }, 5000);
   }
 
   _createApi() {
@@ -31,13 +35,53 @@ class ToyotaDevice extends Homey.Device {
     });
   }
 
-  async updateCredentials({ username, password, tokens }) {
+  async updateCredentials({
+    username, password, tokens, vehicle,
+  }) {
     await this.setStoreValue('username', username);
     await this.setStoreValue('password', password);
     await this.setStoreValue('tokens', tokens);
+    if (vehicle) await this.setStoreValue('vehicle', vehicle);
     this._createApi();
+    await this._syncCapabilities();
     await this.setAvailable();
     await this.poll();
+  }
+
+  /** Devices added with version 1.0.0 don't know their powertrain yet: look it up once. */
+  async _ensureVehicleInfo() {
+    if (!this.getStoreValue('vehicle')) {
+      try {
+        const vehicles = await this.api.getVehicles();
+        const vehicle = vehicles.find((v) => v.vin === this.vin);
+        if (vehicle) await this.setStoreValue('vehicle', vehicleInfo(vehicle));
+      } catch (err) {
+        this.error('Autogegevens ophalen mislukt:', err.message);
+      }
+    }
+    await this._syncCapabilities();
+  }
+
+  /** Show battery and charging only for electric cars and plug-in hybrids; hide fuel for full EVs. */
+  async _syncCapabilities() {
+    const vehicle = this.getStoreValue('vehicle');
+    if (!vehicle) return;
+
+    const wanted = new Set();
+    const unwanted = new Set();
+    for (const cap of EV_CAPABILITIES) (vehicle.electric ? wanted : unwanted).add(cap);
+    (vehicle.powertrain === 'ev' ? unwanted : wanted).add('toyota_fuel_level');
+
+    for (const cap of wanted) {
+      if (!this.hasCapability(cap)) await this.addCapability(cap).catch((err) => this.error(cap, err.message));
+    }
+    for (const cap of unwanted) {
+      if (this.hasCapability(cap)) await this.removeCapability(cap).catch((err) => this.error(cap, err.message));
+    }
+
+    if (vehicle.electric && typeof this.setEnergy === 'function') {
+      await this.setEnergy({ electricCar: true }).catch((err) => this.error('setEnergy', err.message));
+    }
   }
 
   _schedulePolling() {
@@ -59,21 +103,29 @@ class ToyotaDevice extends Homey.Device {
     if (this.polling) return;
     this.polling = true;
     try {
-      const [telemetry, location, status] = await Promise.allSettled([
-        this.api.getTelemetry(this.vin),
-        this.api.getLocation(this.vin),
-        this.api.getStatus(this.vin),
-      ]);
+      const vehicle = this.getStoreValue('vehicle') || {};
+      // false = car says it doesn't support this; null/undefined = unknown, so we try.
+      const jobs = [
+        { name: 'telemetry', enabled: vehicle.telemetry !== false, fetch: () => this.api.getTelemetry(this.vin), apply: (d) => this._applyTelemetry(parseTelemetry(d)) },
+        { name: 'electric', enabled: vehicle.electric === true, fetch: () => this.api.getElectric(this.vin), apply: (d) => this._applyElectric(parseElectric(d)) },
+        { name: 'location', enabled: vehicle.location !== false, fetch: () => this.api.getLocation(this.vin), apply: (d) => this._applyLocation(parseLocation(d)) },
+        { name: 'status', enabled: vehicle.status !== false, fetch: () => this.api.getStatus(this.vin), apply: (d) => this._applyStatus(parseStatus(d)) },
+      ].filter((job) => job.enabled);
 
-      const results = [telemetry, location, status];
-      const failed = results.filter((r) => r.status === 'rejected');
-      if (failed.length === results.length) throw failed[0].reason;
-      failed.forEach((r) => this.log('Deel van de gegevens niet opgehaald:', r.reason.message));
-
+      // One after the other: Toyota rate-limits bursts of simultaneous requests.
       const timestamps = [];
-      if (telemetry.status === 'fulfilled') timestamps.push(await this._applyTelemetry(parseTelemetry(telemetry.value)));
-      if (location.status === 'fulfilled') timestamps.push(await this._applyLocation(parseLocation(location.value)));
-      if (status.status === 'fulfilled') timestamps.push(await this._applyStatus(parseStatus(status.value)));
+      const errors = [];
+      for (const job of jobs) {
+        try {
+          const data = await job.fetch();
+          timestamps.push(await job.apply(data));
+        } catch (err) {
+          if (AUTH_CODES.includes(err.code)) throw err;
+          errors.push(err);
+          this.log(`${job.name} niet opgehaald:`, err.message);
+        }
+      }
+      if (jobs.length > 0 && errors.length === jobs.length) throw errors[0];
 
       await this._applyLastUpdate(timestamps);
 
@@ -95,15 +147,17 @@ class ToyotaDevice extends Homey.Device {
 
   /** Sets a capability and returns the previous value, or undefined when nothing changed. */
   async _set(capability, value) {
-    if (value === null || value === undefined) return undefined;
+    if (value === null || value === undefined || !this.hasCapability(capability)) return undefined;
     const previous = this.getCapabilityValue(capability);
     if (previous === value) return undefined;
     await this.setCapabilityValue(capability, value).catch((err) => this.error(capability, err.message));
     return previous;
   }
 
-  async _applyTelemetry({ odometer, fuelLevel, range, timestamp }) {
-    const driver = this.driver;
+  async _applyTelemetry({
+    odometer, fuelLevel, range, timestamp,
+  }) {
+    const { driver } = this;
 
     const prevFuel = await this._set('toyota_fuel_level', fuelLevel);
     if (prevFuel !== undefined) driver.trigger('fuel_level_changed', this, { fuel_level: fuelLevel });
@@ -119,7 +173,39 @@ class ToyotaDevice extends Homey.Device {
     return timestamp;
   }
 
-  async _applyLocation({ latitude, longitude, address, timestamp }) {
+  async _applyElectric({
+    batteryLevel, evRange, chargingState, chargingStatusRaw, remainingChargeTime, timestamp,
+  }) {
+    const { driver } = this;
+    if (chargingStatusRaw && chargingState === null) {
+      this.log('Onbekende laadstatus van Toyota:', chargingStatusRaw);
+    }
+
+    const prevBattery = await this._set('measure_battery', batteryLevel);
+    if (prevBattery !== undefined) driver.trigger('battery_level_changed', this, { battery: batteryLevel });
+
+    await this._set('toyota_ev_range', evRange);
+    await this._set('toyota_charge_time', remainingChargeTime);
+
+    const prevState = await this._set('ev_charging_state', chargingState);
+    if (typeof prevState === 'string') {
+      const battery = typeof batteryLevel === 'number' ? batteryLevel : (this.getCapabilityValue('measure_battery') || 0);
+      const wasCharging = prevState === 'plugged_in_charging';
+      const isCharging = chargingState === 'plugged_in_charging';
+      if (!wasCharging && isCharging) driver.trigger('charging_started', this, { battery });
+      if (wasCharging && !isCharging) driver.trigger('charging_stopped', this, { battery });
+
+      const wasPlugged = prevState.startsWith('plugged_in');
+      const isPlugged = chargingState.startsWith('plugged_in');
+      if (!wasPlugged && isPlugged) driver.trigger('plugged_in', this);
+      if (wasPlugged && !isPlugged) driver.trigger('unplugged', this);
+    }
+    return timestamp;
+  }
+
+  async _applyLocation({
+    latitude, longitude, address, timestamp,
+  }) {
     if (typeof latitude !== 'number') return null;
 
     await this._set('toyota_location', address || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
@@ -139,7 +225,9 @@ class ToyotaDevice extends Homey.Device {
     return timestamp;
   }
 
-  async _applyStatus({ locked, doorOpen, windowOpen, warnings, timestamp }) {
+  async _applyStatus({
+    locked, doorOpen, windowOpen, warnings, timestamp,
+  }) {
     const prevLocked = await this._set('toyota_locked', locked);
     if (typeof prevLocked === 'boolean') {
       this.driver.trigger(locked ? 'car_locked' : 'car_unlocked', this);

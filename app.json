@@ -1,6 +1,6 @@
 {
   "id": "nl.xenon62.toyota",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": [
@@ -11,8 +11,8 @@
     "nl": "MyToyota"
   },
   "description": {
-    "en": "Your Toyota in Homey: fuel, range, mileage, location and lock status",
-    "nl": "Je Toyota in Homey: brandstof, actieradius, kilometerstand, locatie en slotstatus"
+    "en": "Your Toyota in Homey: fuel or battery, charging, range, mileage, location and lock status",
+    "nl": "Je Toyota in Homey: brandstof of batterij, laden, actieradius, kilometerstand, locatie en slotstatus"
   },
   "category": [
     "tools"
@@ -24,7 +24,12 @@
       "car",
       "yaris",
       "fuel",
-      "location"
+      "location",
+      "electric",
+      "ev",
+      "charging",
+      "bz4x",
+      "plug-in hybrid"
     ],
     "nl": [
       "toyota",
@@ -32,7 +37,12 @@
       "auto",
       "yaris",
       "brandstof",
-      "locatie"
+      "locatie",
+      "elektrisch",
+      "ev",
+      "laden",
+      "bz4x",
+      "plug-in hybride"
     ]
   },
   "permissions": [
@@ -197,6 +207,38 @@
       "setable": false,
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/clock.svg"
+    },
+    "toyota_ev_range": {
+      "type": "number",
+      "title": {
+        "en": "Electric range",
+        "nl": "Elektrische actieradius"
+      },
+      "units": {
+        "en": "km"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/ev_range.svg"
+    },
+    "toyota_charge_time": {
+      "type": "number",
+      "title": {
+        "en": "Charging time left",
+        "nl": "Resterende laadtijd"
+      },
+      "units": {
+        "en": "min"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/charge_time.svg"
     }
   },
   "drivers": [
@@ -238,6 +280,12 @@
           "insightsTitleFalse": {
             "en": "Doors closed",
             "nl": "Portieren dicht"
+          }
+        },
+        "measure_battery": {
+          "title": {
+            "en": "Battery",
+            "nl": "Batterij"
           }
         }
       },
@@ -529,6 +577,109 @@
             "filter": "driver_id=car"
           }
         ]
+      },
+      {
+        "id": "battery_level_changed",
+        "title": {
+          "en": "Battery level changed",
+          "nl": "Batterijniveau is veranderd"
+        },
+        "tokens": [
+          {
+            "name": "battery",
+            "type": "number",
+            "title": {
+              "en": "Battery (%)",
+              "nl": "Batterij (%)"
+            },
+            "example": 80
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "charging_started",
+        "title": {
+          "en": "Charging started",
+          "nl": "Laden is begonnen"
+        },
+        "tokens": [
+          {
+            "name": "battery",
+            "type": "number",
+            "title": {
+              "en": "Battery (%)",
+              "nl": "Batterij (%)"
+            },
+            "example": 35
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "charging_stopped",
+        "title": {
+          "en": "Charging stopped",
+          "nl": "Laden is gestopt"
+        },
+        "tokens": [
+          {
+            "name": "battery",
+            "type": "number",
+            "title": {
+              "en": "Battery (%)",
+              "nl": "Batterij (%)"
+            },
+            "example": 100
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "plugged_in",
+        "title": {
+          "en": "Charging cable connected",
+          "nl": "Laadkabel is aangesloten"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "unplugged",
+        "title": {
+          "en": "Charging cable disconnected",
+          "nl": "Laadkabel is losgekoppeld"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
       }
     ],
     "conditions": [
@@ -614,6 +765,63 @@
             "placeholder": {
               "en": "100",
               "nl": "100"
+            }
+          }
+        ]
+      },
+      {
+        "id": "is_charging",
+        "title": {
+          "en": "Car !{{is|is not}} charging",
+          "nl": "Auto !{{is|is niet}} aan het laden"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "is_plugged_in",
+        "title": {
+          "en": "Charging cable !{{is|is not}} connected",
+          "nl": "Laadkabel !{{is|is niet}} aangesloten"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ]
+      },
+      {
+        "id": "battery_below",
+        "title": {
+          "en": "Battery !{{is|is not}} below…",
+          "nl": "Batterij !{{is|is niet}} lager dan…"
+        },
+        "titleFormatted": {
+          "en": "Battery !{{is|is not}} below [[percent]] %",
+          "nl": "Batterij !{{is|is niet}} lager dan [[percent]] %"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          },
+          {
+            "type": "number",
+            "name": "percent",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "placeholder": {
+              "en": "20",
+              "nl": "20"
             }
           }
         ]

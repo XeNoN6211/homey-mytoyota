@@ -24,3 +24,26 @@ assert.ok(Math.abs(distanceMeters(52.0, 5.0, 52.001, 5.0) - 111) < 2);
 const jwt = ['x', Buffer.from(JSON.stringify({ uuid: 'abc-123' })).toString('base64url'), 'y'].join('.');
 assert.strictEqual(decodeJwtPayload(jwt).uuid, 'abc-123');
 console.log('Alle tests geslaagd');
+
+// ---- electric ----
+const { parseElectric, chargingState, vehicleInfo } = require('../lib/parse');
+assert.strictEqual(chargingState('charging'), 'plugged_in_charging');
+assert.strictEqual(chargingState('chargeComplete'), 'plugged_in');
+assert.strictEqual(chargingState('none'), 'plugged_out');
+assert.strictEqual(chargingState('somethingNew'), null);
+let e = parseElectric({ batteryLevel: 63, chargingStatus: 'charging', remainingChargeTime: 95, evRange: { value: 250.6, unit: 'km' } });
+assert.deepStrictEqual([e.batteryLevel, e.chargingState, e.remainingChargeTime, e.evRange], [63, 'plugged_in_charging', 95, 251]);
+e = parseElectric({ batteryLevel: 80, chargingStatus: 'none', remainingChargeTime: 65535 });
+assert.strictEqual(e.remainingChargeTime, 0);
+e = parseElectric({ batteryLevel: 80, chargingStatus: 'weird', remainingChargeTime: 65535 });
+assert.strictEqual(e.remainingChargeTime, null);
+e = parseElectric({ chargingStatus: 'chargeComplete', remainingChargeTime: 10 });
+assert.strictEqual(e.remainingChargeTime, 0);
+
+assert.strictEqual(vehicleInfo({ fuelType: 'B' }).powertrain, 'hybrid');
+assert.strictEqual(vehicleInfo({ fuelType: 'B' }).electric, false);
+assert.strictEqual(vehicleInfo({ fuelType: 'E' }).electric, true);
+assert.strictEqual(vehicleInfo({ fuelType: 'I' }).powertrain, 'phev');
+assert.strictEqual(vehicleInfo({ fuelType: 'B', extendedCapabilities: { telemetryCapable: false } }).telemetry, false);
+assert.strictEqual(vehicleInfo({ fuelType: 'B' }).location, null);
+console.log('EV-tests geslaagd');

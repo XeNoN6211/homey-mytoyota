@@ -2,5 +2,9 @@
   "1.0.0": {
     "en": "First version: fuel level, range, mileage, location, at home, lock, door and window status.",
     "nl": "Eerste versie: brandstof, actieradius, kilometerstand, locatie, thuis, slot-, portier- en raamstatus."
+  },
+  "1.1.0": {
+    "en": "Support for electric Toyotas and plug-in hybrids: battery, charging status, electric range and charging time, with flow cards. New icons. Data is now fetched one request at a time to avoid Toyota's rate limits.",
+    "nl": "Ondersteuning voor elektrische Toyota's en plug-in hybrides: batterij, laadstatus, elektrische actieradius en laadtijd, met flowkaarten. Nieuwe iconen. Gegevens worden nu één voor één opgehaald om de limieten van Toyota te ontzien."
   }
 }
