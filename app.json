@@ -55,8 +55,7 @@
     "xlarge": "/assets/images/xlarge.png"
   },
   "author": {
-    "name": "Paul Persoon-van Klooster",
-    "email": "paul@paulendiana.nl"
+    "name": "Paul Persoon-van Klooster"
   },
   "contributing": {
     "donate": {
@@ -65,7 +64,7 @@
       }
     }
   },
-  "support": "mailto:paul@paulendiana.nl",
+  "support": "https://github.com/XeNoN6211/homey-mytoyota/issues",
   "source": "https://github.com/XeNoN6211/homey-mytoyota",
   "bugs": {
     "url": "https://github.com/XeNoN6211/homey-mytoyota/issues"
