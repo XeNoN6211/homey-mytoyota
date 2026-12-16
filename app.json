@@ -290,7 +290,8 @@
       },
       "images": {
         "small": "/drivers/car/assets/images/small.jpg",
-        "large": "/drivers/car/assets/images/large.jpg"
+        "large": "/drivers/car/assets/images/large.jpg",
+        "xlarge": "/drivers/car/assets/images/xlarge.jpg"
       },
       "pair": [
         {
