@@ -5,6 +5,6 @@
   "main": "app.js",
   "private": true,
   "engines": { "node": ">=18" },
-  "scripts": { "test": "node test/parse.test.js && node test/api.test.js" },
+  "scripts": { "test": "node test/parse.test.js && node test/api.test.js && node test/device.test.js" },
   "license": "MIT"
 }

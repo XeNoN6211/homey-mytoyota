@@ -79,8 +79,10 @@ class ToyotaDevice extends Homey.Device {
       if (this.hasCapability(cap)) await this.removeCapability(cap).catch((err) => this.error(cap, err.message));
     }
 
-    if (vehicle.electric && typeof this.setEnergy === 'function') {
-      await this.setEnergy({ electricCar: true }).catch((err) => this.error('setEnergy', err.message));
+    // Homey advises setting the energy config once, so only when it isn't set yet.
+    const energy = typeof this.getEnergy === 'function' ? this.getEnergy() : null;
+    if (vehicle.electric && typeof this.setEnergy === 'function' && !(energy && energy.electricCar === true)) {
+      await this.setEnergy({ ...(energy || {}), electricCar: true }).catch((err) => this.error('setEnergy', err.message));
     }
   }
 
@@ -95,8 +97,12 @@ class ToyotaDevice extends Homey.Device {
     if (changedKeys.includes('home_radius')) this.homey.setTimeout(() => this.poll(), 1000);
   }
 
-  onDeleted() {
+  onUninit() {
     if (this.pollTimer) this.homey.clearInterval(this.pollTimer);
+  }
+
+  onDeleted() {
+    this.onUninit();
   }
 
   async poll({ throwErrors = false } = {}) {
@@ -209,7 +215,6 @@ class ToyotaDevice extends Homey.Device {
     if (typeof latitude !== 'number') return null;
 
     await this._set('toyota_location', address || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
-    await this.setStoreValue('location', { latitude, longitude });
 
     const homeLat = this.homey.geolocation.getLatitude();
     const homeLon = this.homey.geolocation.getLongitude();
@@ -251,7 +256,8 @@ class ToyotaDevice extends Homey.Device {
     if (times.length === 0) return;
 
     const newest = new Date(Math.max(...times.map((d) => d.getTime())));
-    const text = newest.toLocaleString('nl-NL', {
+    const locale = this.homey.i18n.getLanguage() === 'nl' ? 'nl-NL' : 'en-GB';
+    const text = newest.toLocaleString(locale, {
       timeZone: this.homey.clock.getTimezone(),
       day: 'numeric',
       month: 'short',
