@@ -1,6 +1,6 @@
 {
   "id": "nl.xenon62.toyota",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": [
@@ -11,8 +11,8 @@
     "nl": "MyToyota"
   },
   "description": {
-    "en": "Your Toyota in Homey: fuel or battery, charging, range, mileage, location and lock status",
-    "nl": "Je Toyota in Homey: brandstof of batterij, laden, actieradius, kilometerstand, locatie en slotstatus"
+    "en": "Always know how your Toyota is doing",
+    "nl": "Altijd weten hoe je Toyota ervoor staat"
   },
   "category": [
     "tools"

@@ -1,5 +1,2 @@
-Your Toyota in Homey: fuel level or battery, charging status, range, mileage, location and lock status. Works with hybrids, plug-in hybrids and electric Toyotas.
-Works with Toyota cars that have the MyToyota app (Europe). Log in with your MyToyota account when you add the car.
-This app uses the unofficial MyToyota API and is not made or supported by Toyota.
-
-Based on pytoyoda (https://github.com/pytoyoda/pytoyoda, MIT license), which worked out how the MyToyota API works.
+Walk out the door and know your Toyota is ready: locked, fuelled or charged, and parked where you left it. MyToyota brings the information from your Toyota into Homey, so your home can respond when you come home, leave, or forget to lock the car.
+The app works with Toyotas in Europe that are connected to the MyToyota app, and you sign in with your MyToyota account. It is a community app that is not made or supported by Toyota.

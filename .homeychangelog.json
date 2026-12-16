@@ -6,5 +6,9 @@
   "1.1.0": {
     "en": "Support for electric Toyotas and plug-in hybrids: battery, charging status, electric range and charging time, with flow cards. New icons. Data is now fetched one request at a time to avoid Toyota's rate limits.",
     "nl": "Ondersteuning voor elektrische Toyota's en plug-in hybrides: batterij, laadstatus, elektrische actieradius en laadtijd, met flowkaarten. Nieuwe iconen. Gegevens worden nu één voor één opgehaald om de limieten van Toyota te ontzien."
+  },
+  "1.1.1": {
+    "en": "New app description and texts.",
+    "nl": "Nieuwe app-beschrijving en teksten."
   }
 }
