@@ -10,5 +10,9 @@
   "1.1.1": {
     "en": "New app icon, images and description. Battery and charging flow cards only appear for electric cars and plug-in hybrids.",
     "nl": "Nieuw app-icoon, nieuwe afbeeldingen en beschrijving. Flowkaarten voor batterij en laden verschijnen alleen bij elektrische auto's en plug-in hybrides."
+  },
+  "1.1.2": {
+    "en": "Fixes the 'Missing required field: x-osname' error after a change by Toyota.",
+    "nl": "Verhelpt de foutmelding 'Missing required field: x-osname' na een wijziging bij Toyota."
   }
 }

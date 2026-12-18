@@ -2,3 +2,4 @@ test
 *.zip
 .git
 README.md
+.github

@@ -17,7 +17,7 @@ global.fetch = async (url, opts) => {
   }
   if (url.includes('/authorize')) { assert.strictEqual(opts.headers.cookie, 'iPlanetDirectoryPro=T1'); assert.strictEqual(opts.redirect, 'manual'); return res(302, '', { location: 'com.toyota.oneapp:/oauth2Callback?code=C9&iss=x' }); }
   if (url.includes('/access_token')) { assert.ok(opts.body.includes('code=C9')); return res(200, { access_token: 'A', id_token: idToken, refresh_token: 'R', expires_in: 3600 }); }
-  if (url.endsWith('/v2/vehicle/guid')) { assert.strictEqual(opts.headers.authorization, 'Bearer A'); assert.strictEqual(opts.headers['x-guid'], 'u-1'); return res(200, { payload: [{ vin: 'VIN1', nickName: 'Yaris Cross' }] }); }
+  if (url.endsWith('/v2/vehicle/guid')) { assert.strictEqual(opts.headers.authorization, 'Bearer A'); assert.strictEqual(opts.headers['x-guid'], 'u-1'); assert.strictEqual(opts.headers['x-osname'], 'Android'); assert.strictEqual(opts.headers['x-appversion'], '2.26.1'); assert.strictEqual(opts.headers['x-client-ref'], require('crypto').createHmac('sha256', '2.26.1').update('u-1').digest('hex')); return res(200, { payload: [{ vin: 'VIN1', nickName: 'Yaris Cross' }] }); }
   throw new Error('unexpected ' + url);
 };
 (async () => {

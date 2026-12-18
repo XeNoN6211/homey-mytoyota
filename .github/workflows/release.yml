@@ -1,0 +1,62 @@
+name: Release
+
+# Creates a GitHub release automatically when a new version lands on main.
+# The version comes from app.json, the release notes from the English text
+# in .homeychangelog.json, and the source zip is attached, e.g.
+# homey-mytoyota-1.1.2.zip. If the release already exists, nothing happens.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read version and release notes
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').version")
+          PKG=$(node -p "require('./package.json').version")
+          if [ "$VERSION" != "$PKG" ]; then
+            echo "::error::Version mismatch: app.json=$VERSION, package.json=$PKG"
+            exit 1
+          fi
+          node -e "
+            const c = require('./.homeychangelog.json')[process.argv[1]];
+            process.stdout.write((c && c.en) || 'Release ' + process.argv[1]);
+          " "$VERSION" > release-notes.md
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"; cat release-notes.md
+
+      - name: Check whether the release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.meta.outputs.version }}" > /dev/null 2>&1; then
+            echo "Release v${{ steps.meta.outputs.version }} already exists, skipping."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create release with source zip
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          ZIP="$NAME-$VERSION.zip"
+          git archive --format=zip --prefix="$NAME-$VERSION/" -o "$ZIP" HEAD
+          gh release create "v$VERSION" "$ZIP" \
+            --title "v$VERSION" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA"
