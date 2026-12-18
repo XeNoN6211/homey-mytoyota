@@ -1,0 +1,47 @@
+# Publish the app to the Homey App Store from GitHub, without the Homey CLI.
+# Start it by hand: Actions → "Publish to Homey" → Run workflow (works on an iPad too).
+# Needs the repository secret HOMEY_PAT: your Personal Access Token from
+# https://tools.developer.homey.app/me
+# Afterwards, submit the new version for certification in the Developer Tools.
+name: Publish to Homey
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-homey
+  cancel-in-progress: false
+
+jobs:
+  main:
+    name: Publish Homey App
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check versions and run tests
+        run: |
+          APP=$(node -p "require('./app.json').version")
+          PKG=$(node -p "require('./package.json').version")
+          if [ "$APP" != "$PKG" ]; then
+            echo "::error::Version mismatch: app.json=$APP, package.json=$PKG"
+            exit 1
+          fi
+          node -e "const c=require('./.homeychangelog.json'); if(!c['$APP']){console.error('::error::No changelog entry for $APP'); process.exit(1)}"
+          npm test
+          echo "Publishing version $APP"
+
+      - name: Publish
+        id: publish
+        uses: athombv/github-action-homey-app-publish@master
+        with:
+          personal_access_token: ${{ secrets.HOMEY_PAT }}
+
+      - name: Summary
+        run: |
+          echo "### MyToyota is sent to Homey :rocket:" >> "$GITHUB_STEP_SUMMARY"
+          echo "Submit it for certification here: ${{ steps.publish.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
